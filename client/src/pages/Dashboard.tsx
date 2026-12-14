@@ -240,7 +240,7 @@ export function Dashboard() {
         {
           label: 'Storage',
           value: formatBytes(data.counts.storageBytes),
-          hint: data.storage.mode === 'cloudinary' ? 'on Cloudinary' : 'local disk',
+          hint: data.storage.mode === 'cloudinary' ? 'on Cloudinary' : data.storage.mode === 'r2' ? 'on Cloudflare R2' : 'local disk',
           icon: Database,
         },
       ]

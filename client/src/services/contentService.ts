@@ -191,7 +191,7 @@ export const settingsService = {
     return data.data;
   },
 
-  async update(input: SettingsInput, heroFile?: File | null): Promise<CoupleSettings> {
+  async update(input: SettingsInput, heroFile?: File | null, heroThumb?: File | null): Promise<CoupleSettings> {
     const form = new FormData();
     if (input.yourName !== undefined) form.append('yourName', input.yourName);
     if (input.partnerName !== undefined) form.append('partnerName', input.partnerName);
@@ -199,6 +199,7 @@ export const settingsService = {
     if (input.tagline !== undefined) form.append('tagline', input.tagline);
     if (input.removeHeroImage) form.append('removeHeroImage', 'true');
     if (heroFile) form.append('image', heroFile);
+    if (heroFile && heroThumb) form.append('imageThumb', heroThumb);
 
     const { data } = await api.put<Envelope<CoupleSettings>>('/settings', form);
     return data.data;

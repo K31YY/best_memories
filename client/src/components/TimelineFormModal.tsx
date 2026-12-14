@@ -6,7 +6,7 @@ import { getErrorMessage } from '../services/api';
 import { TIMELINE_TYPES } from '../types';
 import type { TimelineEvent } from '../types';
 import { toDateInputValue } from '../utils/date';
-import { compressImage } from '../utils/image';
+import { prepareImage } from '../utils/image';
 
 interface TimelineFormModalProps {
   open: boolean;
@@ -23,7 +23,7 @@ export function TimelineFormModal({ open, onClose, event, onSaved }: TimelineFor
   const [date, setDate] = useState('');
   const [location, setLocation] = useState('');
   const [type, setType] = useState<string>('Milestone');
-  const [file, setFile] = useState<{ file: File; preview: string } | null>(null);
+  const [file, setFile] = useState<{ main: File; thumb: File | null; preview: string } | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,7 +62,8 @@ export function TimelineFormModal({ open, onClose, event, onSaved }: TimelineFor
     }
     if (file) URL.revokeObjectURL(file.preview);
     setError(null);
-    setFile({ file: await compressImage(picked), preview: URL.createObjectURL(picked) });
+    const prepared = await prepareImage(picked);
+    setFile({ main: prepared.main, thumb: prepared.thumb, preview: URL.createObjectURL(picked) });
     setRemoveImage(false);
   };
 
@@ -85,7 +86,10 @@ export function TimelineFormModal({ open, onClose, event, onSaved }: TimelineFor
       form.append('date', date);
       form.append('location', location.trim());
       form.append('type', type);
-      if (file) form.append('image', file.file);
+      if (file) {
+        form.append('image', file.main);
+        if (file.thumb) form.append('imageThumb', file.thumb);
+      }
       if (removeImage) form.append('removeImage', 'true');
 
       const saved = isEdit && event ? await timelineService.update(event._id, form) : await timelineService.create(form);
@@ -200,7 +204,7 @@ export function TimelineFormModal({ open, onClose, event, onSaved }: TimelineFor
               <span className="grid h-9 w-9 place-items-center rounded-full bg-blush-100 text-blush-700">
                 <ImagePlus size={16} />
               </span>
-              <span className="text-sm text-ink-400">{file ? file.file.name : 'Choose a photo'}</span>
+              <span className="text-sm text-ink-400">{file ? file.main.name : 'Choose a photo'}</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleFile} />
             </label>
 

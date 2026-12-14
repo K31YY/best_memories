@@ -18,7 +18,7 @@ import authService from '../services/authService';
 import { getErrorMessage } from '../services/api';
 import { settingsService } from '../services/contentService';
 import { toDateInputValue } from '../utils/date';
-import { compressImage } from '../utils/image';
+import { prepareImage } from '../utils/image';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -35,7 +35,7 @@ export function ProfilePanel() {
   const [partnerName, setPartnerName] = useState('');
   const [tagline, setTagline] = useState('');
   const [anniversary, setAnniversary] = useState('');
-  const [heroFile, setHeroFile] = useState<{ file: File; preview: string } | null>(null);
+  const [heroFile, setHeroFile] = useState<{ main: File; thumb: File | null; preview: string } | null>(null);
   const [removeHero, setRemoveHero] = useState(false);
   const [coupleSaving, setCoupleSaving] = useState(false);
   const [coupleError, setCoupleError] = useState<string | null>(null);
@@ -101,7 +101,8 @@ export function ProfilePanel() {
     }
     setCoupleError(null);
     setRemoveHero(false);
-    setHeroFile({ file: await compressImage(picked), preview: URL.createObjectURL(picked) });
+    const prepared = await prepareImage(picked);
+    setHeroFile({ main: prepared.main, thumb: prepared.thumb, preview: URL.createObjectURL(picked) });
   };
 
   const handleCoupleSave = async (event: React.FormEvent) => {
@@ -123,7 +124,8 @@ export function ProfilePanel() {
           anniversaryDate: anniversary || undefined,
           removeHeroImage: removeHero || undefined,
         },
-        heroFile?.file ?? null
+        heroFile?.main ?? null,
+        heroFile?.thumb ?? null
       );
       applySettings(updated);
       setHeroFile(null);

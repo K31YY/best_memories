@@ -8,7 +8,7 @@ import { getErrorMessage } from '../services/api';
 import { PHOTO_CATEGORIES } from '../types';
 import type { Photo } from '../types';
 import { toDateInputValue } from '../utils/date';
-import { compressImage } from '../utils/image';
+import { prepareImage } from '../utils/image';
 
 interface PhotoFormModalProps {
   open: boolean;
@@ -22,6 +22,7 @@ const DEFAULT_LIMITS: UploadLimits = { maxFiles: 10, maxFileSizeMb: 8, maxReques
 
 interface PendingFile {
   file: File;
+  thumb: File | null;
   preview: string;
 }
 
@@ -110,7 +111,8 @@ export function PhotoFormModal({ open, onClose, photo, onSaved }: PhotoFormModal
       // Hosted APIs cap request bodies, so large camera files are shrunk here.
       const next: PendingFile[] = [];
       for (const file of accepted) {
-        next.push({ file: await compressImage(file), preview: URL.createObjectURL(file) });
+        const prepared = await prepareImage(file);
+        next.push({ file: prepared.main, thumb: prepared.thumb, preview: URL.createObjectURL(file) });
       }
       setFiles((current) => [...current, ...next]);
     } finally {
@@ -163,15 +165,16 @@ export function PhotoFormModal({ open, onClose, photo, onSaved }: PhotoFormModal
     let batch: PendingFile[] = [];
     let batchBytes = 0;
     for (const item of files) {
+      const itemBytes = item.file.size + (item.thumb?.size ?? 0);
       const full = batch.length >= batchSize;
-      const overBudget = batch.length > 0 && batchBytes + item.file.size > budget;
+      const overBudget = batch.length > 0 && batchBytes + itemBytes > budget;
       if (full || overBudget) {
         batches.push(batch);
         batch = [];
         batchBytes = 0;
       }
       batch.push(item);
-      batchBytes += item.file.size;
+      batchBytes += itemBytes;
     }
     if (batch.length) batches.push(batch);
     if (!batches.length) batches.push([]);
@@ -194,7 +197,13 @@ export function PhotoFormModal({ open, onClose, photo, onSaved }: PhotoFormModal
           if (isEdit && replaceAll) form.append('replaceImages', 'true');
           if (isEdit && removedIds.length) form.append('removeImageIds', JSON.stringify(removedIds));
         }
-        batch.forEach((item) => form.append('images', item.file));
+        // The server pairs `thumbs` with `images` by index, so thumbnails are
+        // only sent when every photo in this batch has one.
+        const sendThumbs = batch.length > 0 && batch.every((item) => item.thumb);
+        batch.forEach((item) => {
+          form.append('images', item.file);
+          if (sendThumbs) form.append('thumbs', item.thumb as File);
+        });
 
         if (targetId) {
           saved = await photoService.update(targetId, form);

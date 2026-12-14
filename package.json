@@ -4,17 +4,21 @@
   "private": true,
   "description": "Our Love Story - a private romantic memory website",
   "scripts": {
-    "postinstall": "npm --prefix server install && npm --prefix client install",
+    "postinstall": "node scripts/postinstall.mjs",
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev": "concurrently -n api,web -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "dev:api": "npm --prefix server run dev",
     "dev:web": "npm --prefix client run dev",
+    "dev:worker": "wrangler dev",
+    "test:worker": "node worker/test/smoke.mjs",
     "build": "npm --prefix client run build",
     "start": "npm --prefix server start",
-    "seed:admin": "npm --prefix server run seed:admin"
+    "seed:admin": "npm --prefix server run seed:admin",
+    "deploy:worker": "wrangler deploy"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.1.2",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": ">=20.0.0"

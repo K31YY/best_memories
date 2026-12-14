@@ -214,6 +214,53 @@ Hosted limits worth knowing:
   and extra origins in `CLIENT_URL`, but the two hosts must stay on the same site and set
   `COOKIE_DOMAIN`, because the auth cookie is `SameSite=Strict`.
 
+### Deploying to Cloudflare Workers (D1 + R2)
+
+The `worker/` folder is a dependency-free port of the Express API that runs on Cloudflare Workers,
+with **D1** (SQLite) for data and **R2** for images. The same Worker serves the built React SPA from
+`client/dist` via Workers Static Assets, so everything lives on one origin and the
+cookie + CSRF contract is unchanged. `server/` and `api/` remain for local MongoDB / Vercel use.
+
+`wrangler.jsonc` wires it together:
+
+- `build.command` runs `npm run build` (Vite + `tsc`) during `wrangler dev` / `wrangler deploy`.
+- `assets.directory` is `./client/dist` with SPA fallback; `/api` and `/api/*` hit the Worker first.
+- Bindings: `DB` (D1, database `best-memories-db`) and `IMAGES` (R2 bucket `best-memories-images`).
+- Browser-side `prepareImage()` turns each photo into a ≤2000px WebP plus a 900px thumbnail before
+  upload (the Worker has no native image codec); the extra files are sent as `thumbs` / `imageThumb`
+  and served from `GET /api/photos/image/:filename` with immutable caching. Old images are deleted
+  from R2 (and the PoP cache) whenever they are replaced or removed.
+
+One-time setup:
+
+```bash
+npx wrangler login
+npx wrangler d1 create best-memories-db          # copy the database_id into wrangler.jsonc
+npx wrangler r2 bucket create best-memories-images
+```
+
+Set the runtime secrets under **Workers & Pages → best-memories → Settings → Variables and Secrets**
+(or in `.dev.vars` for local `wrangler dev`):
+
+| Name | Why |
+| --- | --- |
+| `JWT_SECRET` | Long random string used to sign session tokens. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First administrator, created automatically on first boot if no user exists. |
+| `ADMIN_NAME` / `PARTNER_NAME` / `ANNIVERSARY_DATE` | Optional couple defaults for the first run. |
+| `CLIENT_URL` | Public origin (`https://best-memories.khoeurtsokhy.workers.dev`), already in `vars`. |
+| `PBKDF2_ITERATIONS` | Optional; defaults to `15000` to fit the Workers Free plan's CPU budget. |
+
+Local Worker dev + smoke test:
+
+```bash
+npm run dev:worker          # builds the client, serves SPA + API on http://127.0.0.1:8787
+npm run test:worker         # end-to-end API checks against a running dev server
+```
+
+For **Workers Builds**, connect the repository to the `best-memories` Worker; Cloudflare runs
+`npm install` (the root `postinstall` skips `server/` when `WORKERS_CI` is set) and then
+`npx wrangler deploy`, which builds the client and uploads the assets + Worker.
+
 ---
 
 ## API overview

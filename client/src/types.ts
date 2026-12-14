@@ -25,7 +25,7 @@ export type TimelineType = (typeof TIMELINE_TYPES)[number];
 export const SPECIAL_DATE_TYPES = ['anniversary', 'birthday', 'milestone', 'custom'] as const;
 export type SpecialDateType = (typeof SPECIAL_DATE_TYPES)[number];
 
-export type ImageProvider = 'local' | 'cloudinary';
+export type ImageProvider = 'local' | 'cloudinary' | 'r2';
 
 export interface StoredImage {
   _id?: string;
