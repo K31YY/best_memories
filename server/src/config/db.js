@@ -54,7 +54,11 @@ async function openConnection() {
 }
 
 async function startEmbeddedMongo() {
-  const { MongoMemoryServer } = await import('mongodb-memory-server');
+  // Dev-only dependency: load it through a variable so Vercel's bundler does
+  // not try to trace `mongodb-memory-server` into the production function
+  // (it is omitted there with `--omit=dev`).
+  const devModule = 'mongodb-memory-server';
+  const { MongoMemoryServer } = await import(devModule);
   const dbPath = new URL('../../.data/mongo', import.meta.url).pathname;
   const normalized = process.platform === 'win32' ? dbPath.replace(/^\//, '') : dbPath;
   await fs.mkdir(normalized, { recursive: true });

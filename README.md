@@ -187,20 +187,27 @@ serverless function (`api/[...path].mjs`), which boots the same Express app used
 first-party and every write keeps its CSRF header — sign in, create, edit and delete all
 work exactly like locally.
 
+`vercel.json` also sets a lean `installCommand`: it installs only the client dev
+dependencies (for `tsc` + Vite) and the server production dependencies, skipping the
+heavy dev-only embedded MongoDB binary. The root `postinstall` likewise skips `server/`
+when `VERCEL` is set.
+
 Serverless has no local disk and no embedded MongoDB, so these variables are required
 (Project → Settings → Environment Variables):
 
 | Variable | Why |
 | --- | --- |
-| `MONGODB_URI` | MongoDB Atlas URI. Without it the API answers `503` with a startup message. |
+| `MONGODB_URI` | MongoDB Atlas URI (allow Vercel's IPs, e.g. `0.0.0.0/0` in Atlas Network Access). Without it the API answers `503` with a startup message. |
 | `JWT_SECRET` | 48+ random characters (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`). |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Image storage. Without them uploads are rejected with a clear message instead of vanishing on the next deploy. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | The first administrator is created on the first request. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | The first administrator is created on the first request (`ADMIN_PASSWORD` needs 8+ characters). |
 | `CLIENT_URL` | Public origin, e.g. `https://your-app.vercel.app` (comma separated for several). |
-| `NODE_ENV` | `production`. |
+| `NODE_ENV` | `production` (Vercel sets this automatically). |
 
 Then run `vercel` (or import the repository in the dashboard) — the build command,
 output directory, install command and function settings all come from `vercel.json`.
+`TRUST_PROXY` is enabled automatically on serverless hosts so rate limiting sees the
+real visitor IP.
 
 Hosted limits worth knowing:
 

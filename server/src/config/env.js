@@ -78,7 +78,9 @@ const config = {
     max: Number(raw.RATE_LIMIT_MAX || 600),
     loginMax: Number(raw.RATE_LIMIT_LOGIN_MAX || 10),
   },
-  trustProxy: bool(raw.TRUST_PROXY, false),
+  // Serverless platforms (Vercel) sit behind a proxy; trust one hop so rate
+  // limiting sees the real client IP.
+  trustProxy: bool(raw.TRUST_PROXY, isServerless),
   useMemoryDb: bool(raw.USE_MEMORY_DB, false),
 };
 
