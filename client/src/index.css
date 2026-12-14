@@ -1,0 +1,474 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Theme tokens
+   Light ("day"), dark ("mood") and night ("midnight") palettes live here.
+   Components must consume tokens only — no literal colours, otherwise the
+   override cannot reach them and you get white patches in dark mode.
+   ========================================================================== */
+:root,
+.paper,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* surfaces */
+  --paper: 255 246 239;
+  --paper-soft: 255 241 230;
+  --panel: 255 255 255;
+  --panel-a: 0.72;
+  --panel-strong: 255 255 255;
+  --panel-strong-a: 0.92;
+  --panel-hover: 255 255 255;
+  --panel-hover-a: 0.96;
+  --edge: 255 255 255;
+  --edge-a: 0.75;
+  --scrim: 58 34 43;
+  --scrim-a: 0.42;
+
+  /* ambient glow behind the page */
+  --glow-1: 251 226 236;
+  --glow-1-a: 1;
+  --glow-2: 255 241 230;
+  --glow-2-a: 1;
+  --glow-3: 248 200 220;
+  --glow-3-a: 1;
+  --sheen: 255 255 255;
+  --sheen-a: 0.65;
+
+  /* accent tints */
+  --blush-50: 254 247 250;
+  --blush-100: 253 237 243;
+  --blush-200: 251 226 236;
+  --blush-300: 248 200 220;
+  --blush-400: 242 174 201;
+  --blush-500: 232 161 176;
+  --blush-600: 172 88 110;
+  --blush-700: 148 72 93;
+
+  /* surfaces ramp */
+  --cream-50: 255 251 247;
+  --cream-100: 255 246 239;
+  --cream-200: 255 241 230;
+  --cream-300: 253 231 216;
+
+  /* text + hairlines */
+  --ink-50: 246 239 242;
+  --ink-100: 233 218 224;
+  --ink-200: 186 150 164;
+  --ink-300: 150 108 123;
+  --ink-400: 122 76 92;
+  --ink-500: 99 59 74;
+  --ink-600: 78 46 58;
+  --ink-700: 58 34 43;
+
+  /* stable romantic fills (white text sits on these) */
+  --pink-50: 254 247 250;
+  --pink-100: 253 237 243;
+  --pink-200: 251 226 236;
+  --pink-300: 248 200 220;
+  --pink-400: 242 174 201;
+  --pink-500: 224 138 160;
+  --pink-600: 199 108 133;
+  --pink-700: 172 84 110;
+
+  /* stable deep panels: heroes, footer, lightbox chrome */
+  --deep-300: 107 69 83;
+  --deep-400: 85 55 69;
+  --deep-500: 63 40 51;
+  --deep-600: 46 29 38;
+  --deep-700: 34 21 30;
+
+  /* shadows + highlights */
+  --shadow-soft: 0 18px 45px -22px rgb(99 59 74 / 0.35);
+  --shadow-lift: 0 30px 70px -30px rgb(99 59 74 / 0.45);
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.65), 0 25px 60px -30px rgb(232 161 176 / 0.8);
+  --text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
+  --highlight: 255 255 255;
+  --highlight-a: 0.8;
+
+  /* chrome */
+  --sel-bg: 248 200 220;
+  --sel-fg: 78 46 58;
+  --scroll-thumb: 248 200 220;
+  --scroll-border: 255 246 239;
+  --ring: 232 161 176;
+  --ring-offset: 255 246 239;
+}
+
+/* Warm plum night — the default dark look. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: 26 17 22;
+  --paper-soft: 34 22 28;
+  --panel: 255 255 255;
+  --panel-a: 0.06;
+  --panel-strong: 42 28 36;
+  --panel-strong-a: 0.94;
+  --panel-hover: 255 255 255;
+  --panel-hover-a: 0.12;
+  --edge: 255 255 255;
+  --edge-a: 0.14;
+  --scrim: 10 6 8;
+  --scrim-a: 0.62;
+
+  --glow-1: 150 78 104;
+  --glow-1-a: 0.3;
+  --glow-2: 96 58 74;
+  --glow-2-a: 0.28;
+  --glow-3: 122 54 88;
+  --glow-3-a: 0.24;
+  --sheen: 255 255 255;
+  --sheen-a: 0.06;
+
+  --blush-50: 48 28 38;
+  --blush-100: 62 35 47;
+  --blush-200: 78 42 57;
+  --blush-300: 97 51 68;
+  --blush-400: 176 110 132;
+  --blush-500: 240 176 196;
+  --blush-600: 246 200 215;
+  --blush-700: 250 222 231;
+
+  --cream-50: 30 20 26;
+  --cream-100: 26 17 22;
+  --cream-200: 40 27 35;
+  --cream-300: 56 38 48;
+
+  --ink-50: 42 27 35;
+  --ink-100: 62 42 52;
+  --ink-200: 146 118 131;
+  --ink-300: 180 150 163;
+  --ink-400: 206 178 189;
+  --ink-500: 245 233 238;
+  --ink-600: 255 245 248;
+  --ink-700: 255 251 253;
+
+  --pink-50: 58 36 46;
+  --pink-100: 253 237 243;
+  --pink-200: 251 226 236;
+  --pink-300: 248 200 220;
+  --pink-400: 228 146 168;
+  --pink-500: 214 122 145;
+  --pink-600: 196 100 124;
+  --pink-700: 176 82 106;
+
+  --deep-300: 96 62 74;
+  --deep-400: 72 46 57;
+  --deep-500: 52 33 42;
+  --deep-600: 38 24 31;
+  --deep-700: 27 17 23;
+
+  --shadow-soft: 0 18px 45px -22px rgb(0 0 0 / 0.8);
+  --shadow-lift: 0 30px 70px -30px rgb(0 0 0 / 0.9);
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 25px 60px -30px rgb(240 176 196 / 0.35);
+  --text-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
+  --highlight: 255 255 255;
+  --highlight-a: 0.12;
+
+  --sel-bg: 97 51 68;
+  --sel-fg: 255 245 248;
+  --scroll-thumb: 97 51 68;
+  --scroll-border: 26 17 22;
+  --ring: 240 176 196;
+  --ring-offset: 26 17 22;
+}
+
+/* Midnight — cooler, dimmer, violet hush for 3am reading. */
+[data-theme='night'] {
+  color-scheme: dark;
+
+  --paper: 11 10 16;
+  --paper-soft: 18 17 26;
+  --panel: 255 255 255;
+  --panel-a: 0.045;
+  --panel-strong: 24 23 34;
+  --panel-strong-a: 0.96;
+  --panel-hover: 255 255 255;
+  --panel-hover-a: 0.1;
+  --edge: 255 255 255;
+  --edge-a: 0.1;
+  --scrim: 4 4 8;
+  --scrim-a: 0.72;
+
+  --glow-1: 92 58 128;
+  --glow-1-a: 0.22;
+  --glow-2: 44 64 116;
+  --glow-2-a: 0.18;
+  --glow-3: 124 48 98;
+  --glow-3-a: 0.16;
+  --sheen: 255 255 255;
+  --sheen-a: 0.04;
+
+  --blush-50: 38 28 48;
+  --blush-100: 50 36 62;
+  --blush-200: 64 44 80;
+  --blush-300: 82 54 100;
+  --blush-400: 178 124 178;
+  --blush-500: 238 176 214;
+  --blush-600: 244 200 228;
+  --blush-700: 249 222 242;
+
+  --cream-50: 22 21 32;
+  --cream-100: 11 10 16;
+  --cream-200: 28 27 40;
+  --cream-300: 40 39 55;
+
+  --ink-50: 30 29 44;
+  --ink-100: 46 45 62;
+  --ink-200: 140 137 162;
+  --ink-300: 168 165 190;
+  --ink-400: 190 187 206;
+  --ink-500: 236 233 245;
+  --ink-600: 248 246 255;
+  --ink-700: 255 253 255;
+
+  --pink-50: 48 40 56;
+  --pink-100: 253 237 243;
+  --pink-200: 251 226 236;
+  --pink-300: 248 200 220;
+  --pink-400: 226 150 190;
+  --pink-500: 210 128 176;
+  --pink-600: 190 106 156;
+  --pink-700: 168 88 138;
+
+  --deep-300: 60 44 58;
+  --deep-400: 44 32 44;
+  --deep-500: 32 24 34;
+  --deep-600: 24 18 26;
+  --deep-700: 17 13 19;
+
+  --shadow-soft: 0 18px 45px -22px rgb(0 0 0 / 0.85);
+  --shadow-lift: 0 30px 70px -30px rgb(0 0 0 / 0.95);
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 25px 60px -30px rgb(238 176 214 / 0.28);
+  --text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+  --highlight: 255 255 255;
+  --highlight-a: 0.1;
+
+  --sel-bg: 82 54 100;
+  --sel-fg: 248 246 255;
+  --scroll-thumb: 82 54 100;
+  --scroll-border: 11 10 16;
+  --ring: 238 176 214;
+  --ring-offset: 11 10 16;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: rgb(var(--scroll-thumb)) transparent;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    background-image: radial-gradient(circle at 12% 0%, rgb(var(--glow-1) / var(--glow-1-a)) 0%, transparent 45%),
+      radial-gradient(circle at 88% 8%, rgb(var(--glow-2) / var(--glow-2-a)) 0%, transparent 40%),
+      radial-gradient(circle at 50% 100%, rgb(var(--glow-3) / var(--glow-3-a)) 0%, transparent 55%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    /* Decorative frames and floating badges may poke past the viewport;
+       clip instead of creating a horizontal scrollbar. */
+    overflow-x: clip;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+
+  ::selection {
+    background-color: rgb(var(--sel-bg) / 0.85);
+    color: rgb(var(--sel-fg));
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgb(var(--ring) / 0.7), 0 0 0 4px rgb(var(--ring-offset));
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+    color-scheme: inherit;
+  }
+
+  input[type='date'],
+  input[type='datetime-local'] {
+    color-scheme: inherit;
+  }
+
+  /* Soft, romantic scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: rgb(var(--scroll-thumb) / 0.8);
+    border: 2px solid rgb(var(--scroll-border));
+  }
+}
+
+@layer components {
+  .glass {
+    @apply border border-edge bg-panel shadow-soft backdrop-blur-xl;
+  }
+
+  .glass-strong {
+    @apply border border-edge bg-panel-strong shadow-soft backdrop-blur-2xl;
+  }
+
+  .surface {
+    @apply rounded-4xl border border-edge bg-panel shadow-soft backdrop-blur-xl;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-full text-sm font-medium transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-pink-500 via-pink-400 to-pink-500 px-6 py-3 text-white shadow-[0_18px_40px_-18px_rgb(var(--pink-600)/0.9)] hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-18px_rgb(var(--pink-600)/0.95)] active:translate-y-0;
+  }
+
+  .btn-secondary {
+    @apply btn border border-edge bg-panel px-6 py-3 text-ink-500 shadow-soft backdrop-blur hover:-translate-y-0.5 hover:bg-panel-hover;
+  }
+
+  .btn-ghost {
+    @apply btn px-4 py-2 text-ink-400 hover:bg-panel hover:text-ink-600;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-panel text-ink-400 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:text-ink-600;
+  }
+
+  .field {
+    @apply w-full rounded-2xl border border-ink-100 bg-panel-strong px-4 py-3 text-ink-600 placeholder:text-ink-200 shadow-[inset_0_1px_2px_rgb(var(--ink-700)/0.06)] transition focus:border-blush-400 focus:outline-none focus:ring-2 focus:ring-blush-400/40;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-[0.16em] text-ink-300;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel px-3.5 py-1.5 text-xs font-medium text-ink-400 backdrop-blur transition;
+  }
+
+  .chip-active {
+    @apply border-transparent bg-gradient-to-r from-pink-500 to-pink-400 text-white shadow-[0_10px_25px_-12px_rgb(var(--pink-600)/0.9)];
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.34em] text-blush-600;
+  }
+
+  /* A real letter keeps its ivory paper and ink in every theme, so it
+     re-declares the light palette locally to stay readable on dark pages. */
+  .paper {
+    color-scheme: light;
+    background-color: #fffaf4;
+    background-image: radial-gradient(circle at 20% 15%, rgb(255 255 255 / 0.9), transparent 55%),
+      radial-gradient(circle at 85% 85%, rgb(248 200 220 / 0.35), transparent 60%),
+      repeating-linear-gradient(0deg, rgb(99 59 74 / 0.045) 0px, rgb(99 59 74 / 0.045) 1px, transparent 1px, transparent 32px);
+  }
+
+  /* 1px top highlight used on translucent cards */
+  .edge-highlight {
+    box-shadow: inset 0 1px 0 rgb(var(--highlight) / var(--highlight-a));
+  }
+
+  .veil {
+    background-image: radial-gradient(circle at 50% 0%, rgb(var(--sheen) / var(--sheen-a)), transparent 45%);
+  }
+
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.18;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+  }
+
+  [data-theme='dark'] .grain::after,
+  [data-theme='night'] .grain::after {
+    mix-blend-mode: soft-light;
+    opacity: 0.12;
+  }
+
+  .masonry {
+    column-gap: 1.25rem;
+  }
+
+  @screen sm {
+    .masonry {
+      column-count: 2;
+    }
+  }
+
+  @screen lg {
+    .masonry {
+      column-count: 3;
+    }
+  }
+
+  @screen xl {
+    .masonry {
+      column-count: 4;
+    }
+  }
+
+  .masonry > * {
+    break-inside: avoid;
+    margin-bottom: 1.25rem;
+  }
+
+  .text-shadow-soft {
+    text-shadow: var(--text-shadow);
+  }
+
+  .divider-heart {
+    @apply flex items-center gap-3 text-blush-400;
+  }
+
+  .divider-heart::before,
+  .divider-heart::after {
+    content: '';
+    @apply h-px flex-1 bg-gradient-to-r from-transparent via-blush-300 to-transparent;
+  }
+}
+
+/* iOS Safari zooms the page whenever a focused field renders below 16px,
+   which leaves the layout scrolled sideways after typing. */
+@media (max-width: 639px) {
+  input.field,
+  select.field,
+  textarea.field {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
