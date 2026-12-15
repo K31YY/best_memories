@@ -47,7 +47,7 @@ export function Footer() {
               <div>
                 <p className="font-display text-lg leading-tight text-ink-600">Our Love Story</p>
                 <p className="text-[10px] uppercase tracking-[0.3em] text-blush-600">
-                  {initials(you, partner)} · since {formatDate(settings?.anniversaryDate) || '1 August 2025'}
+                  {initials(you, partner)} · since {formatDate(settings?.anniversaryDate) || '1 August 2024'}
                 </p>
               </div>
             </div>

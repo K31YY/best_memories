@@ -122,7 +122,7 @@ export function Login() {
                 {you} &amp; {partner}
               </p>
               <p className="mt-1 text-[10px] uppercase tracking-[0.26em] text-blush-600">
-                since {formatDate(settings?.anniversaryDate) || '1 August 2025'}
+                since {formatDate(settings?.anniversaryDate) || '1 August 2024'}
               </p>
             </div>
           </div>

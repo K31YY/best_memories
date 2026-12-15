@@ -132,7 +132,7 @@ export function getConfig(env) {
       email: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
       password: env.ADMIN_PASSWORD || '',
       partnerName: (env.PARTNER_NAME || 'You').trim(),
-      anniversary: (env.ANNIVERSARY_DATE || '2025-08-01').trim(),
+      anniversary: (env.ANNIVERSARY_DATE || '2024-08-01').trim(),
     },
     uploads: {
       maxFileSizeMb: Number(env.MAX_FILE_SIZE_MB || 8),

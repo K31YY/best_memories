@@ -105,7 +105,7 @@ export function Home() {
               className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-edge bg-panel px-3.5 py-1.5 text-[9px] font-medium uppercase tracking-[0.2em] text-ink-400 shadow-soft backdrop-blur sm:px-4 sm:text-[10px] sm:tracking-[0.28em]"
             >
               <Heart size={10} className="text-blush-600" fill="currentColor" strokeWidth={0} />
-              {you} &amp; {partner} · since {formatDate(settings?.anniversaryDate) || '1 August 2025'}
+              {you} &amp; {partner} · since {formatDate(settings?.anniversaryDate) || '1 August 2024'}
             </motion.span>
 
             <motion.h1

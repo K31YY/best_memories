@@ -71,7 +71,7 @@ const config = {
     email: raw.ADMIN_EMAIL?.trim() || '',
     password: raw.ADMIN_PASSWORD || '',
     partnerName: raw.PARTNER_NAME?.trim() || 'You',
-    anniversary: raw.ANNIVERSARY_DATE?.trim() || '2025-08-01',
+    anniversary: raw.ANNIVERSARY_DATE?.trim() || '2024-08-01',
   },
   rateLimit: {
     windowMs: Number(raw.RATE_LIMIT_WINDOW_MINUTES || 15) * 60 * 1000,

@@ -4,7 +4,7 @@
 import { ApiError } from './http.js';
 import { hashPassword } from './security.js';
 
-const DEFAULT_ANNIVERSARY = '2025-08-01T00:00:00.000Z';
+const DEFAULT_ANNIVERSARY = '2024-08-01T00:00:00.000Z';
 const DEFAULT_TAGLINE = 'Every Moment With You Is My Favorite Memory.';
 
 export const nowIso = () => new Date().toISOString();
@@ -26,7 +26,7 @@ const SCHEMA_STATEMENTS = [
     key TEXT PRIMARY KEY,
     your_name TEXT NOT NULL DEFAULT 'Me',
     partner_name TEXT NOT NULL DEFAULT 'You',
-    anniversary_date TEXT NOT NULL DEFAULT '2025-08-01T00:00:00.000Z',
+    anniversary_date TEXT NOT NULL DEFAULT '2024-08-01T00:00:00.000Z',
     tagline TEXT NOT NULL DEFAULT 'Every Moment With You Is My Favorite Memory.',
     hero_image TEXT,
     created_at TEXT NOT NULL,
@@ -211,7 +211,7 @@ export async function getSettingsRow(env, defaults = {}) {
 // ─── First-run administrator ────────────────────────────────────────────────
 
 function anniversaryIso(value) {
-  const parsed = new Date(value || '2025-08-01');
+  const parsed = new Date(value || '2024-08-01');
   return Number.isNaN(parsed.getTime()) ? DEFAULT_ANNIVERSARY : parsed.toISOString();
 }
 

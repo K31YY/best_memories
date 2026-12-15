@@ -49,7 +49,7 @@ export function SpecialDays() {
     void load();
   }, [load]);
 
-  const anniversary = settings?.anniversaryDate || '2025-08-01';
+  const anniversary = settings?.anniversaryDate || '2024-08-01';
   const nextAnniversary = useMemo(() => nextAnnualOccurrence(anniversary), [anniversary]);
   const daysToAnniversary = nextAnniversary
     ? Math.max(0, Math.ceil((nextAnniversary.getTime() - Date.now()) / 86_400_000))
@@ -121,7 +121,7 @@ export function SpecialDays() {
                 <Heart size={10} fill="currentColor" strokeWidth={0} /> our anniversary
               </p>
               <h2 className="mt-3 font-display text-3xl leading-tight text-white sm:text-[2.7rem]">
-                {formatDate(anniversary) || '1 August 2025'}
+                {formatDate(anniversary) || '1 August 2024'}
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/75">
                 The day everything began. {elapsed.years > 0 ? `${elapsed.years} ${elapsed.years === 1 ? 'year' : 'years'}` : `${elapsed.months} ${elapsed.months === 1 ? 'month' : 'months'}`}{' '}

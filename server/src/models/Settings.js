@@ -9,7 +9,7 @@ const settingsSchema = new mongoose.Schema(
     key: { type: String, unique: true, default: 'couple' },
     yourName: { type: String, trim: true, maxlength: 80, default: 'Me' },
     partnerName: { type: String, trim: true, maxlength: 80, default: 'You' },
-    anniversaryDate: { type: Date, default: () => new Date('2025-08-01T00:00:00.000Z') },
+    anniversaryDate: { type: Date, default: () => new Date('2024-08-01T00:00:00.000Z') },
     tagline: {
       type: String,
       trim: true,
