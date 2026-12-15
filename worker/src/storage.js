@@ -1,7 +1,7 @@
-// Image storage on Cloudflare R2 plus lightweight image inspection (format and
-// dimensions read straight from file headers, replacing Sharp on Workers).
-// Photos are re-encoded to WebP in the browser before upload so the Worker
-// never needs a native image codec.
+// Image storage on Cloudflare R2 (preferred) or Workers KV fallback, plus
+// lightweight image inspection (format and dimensions read straight from file
+// headers, replacing Sharp on Workers). Photos are re-encoded to WebP in the
+// browser before upload so the Worker never needs a native image codec.
 
 import { ApiError, getConfig } from './http.js';
 
@@ -91,11 +91,56 @@ export function inspectImage(bytes) {
   return inspectPng(bytes) || inspectJpeg(bytes) || inspectWebp(bytes);
 }
 
+// ─── Storage adapter: R2 when bound, otherwise Workers KV ────────────────────
+
+function createStore(env) {
+  if (env.IMAGES) {
+    return {
+      mode: 'r2',
+      put: (key, bytes, contentType) => env.IMAGES.put(key, bytes, { httpMetadata: { contentType } }),
+      get: async (key) => {
+        const object = await env.IMAGES.get(key);
+        if (!object) return null;
+        return { body: object.body, contentType: object.httpMetadata?.contentType, etag: object.httpEtag || object.etag };
+      },
+      delete: async (keys) => {
+        if (keys.length) await env.IMAGES.delete(keys);
+      },
+      list: async (prefix) => {
+        const listed = await env.IMAGES.list({ prefix });
+        return (listed.objects || []).map((object) => object.key).filter(Boolean);
+      },
+    };
+  }
+  if (env.IMAGES_KV) {
+    return {
+      mode: 'kv',
+      put: (key, bytes, contentType) => {
+        const body =
+          bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
+        return env.IMAGES_KV.put(key, body, { metadata: { contentType } });
+      },
+      get: async (key) => {
+        const { value, metadata } = await env.IMAGES_KV.getWithMetadata(key, 'arrayBuffer');
+        if (!value) return null;
+        return { body: value, contentType: metadata?.contentType, etag: undefined };
+      },
+      delete: (keys) => Promise.all(keys.map((key) => env.IMAGES_KV.delete(key))),
+      list: async (prefix) => {
+        const listed = await env.IMAGES_KV.list({ prefix });
+        return (listed.keys || []).map((key) => key.name).filter(Boolean);
+      },
+    };
+  }
+  return null;
+}
+
 export function storageInfo(env) {
   const config = getConfig(env);
+  const store = createStore(env);
   return {
-    mode: 'r2',
-    writable: Boolean(env.IMAGES),
+    mode: store ? store.mode : 'kv',
+    writable: Boolean(store),
     cloudinaryConfigured: false,
     maxFileSizeMb: config.uploads.maxFileSizeMb,
     maxFiles: config.uploads.maxFiles,
@@ -105,9 +150,11 @@ export function storageInfo(env) {
 }
 
 function assertStorageReady(ctx) {
-  if (!ctx.env.IMAGES) {
-    throw ApiError.unavailable('Image storage is not configured for this host (missing R2 binding "IMAGES").');
+  const store = createStore(ctx.env);
+  if (!store) {
+    throw ApiError.unavailable('Image storage is not configured for this host (missing R2 "IMAGES" or KV "IMAGES_KV" binding).');
   }
+  return store;
 }
 
 async function readUploadBytes(file, config) {
@@ -125,7 +172,7 @@ async function readUploadBytes(file, config) {
 
 /** Validates one uploaded file pair and stores it in R2, returning stored-image metadata. */
 export async function storeImage(ctx, file, thumbFile = null) {
-  assertStorageReady(ctx);
+  const store = assertStorageReady(ctx);
   const config = getConfig(ctx.env);
   const mainBytes = await readUploadBytes(file, config);
   const meta = inspectImage(mainBytes);
@@ -156,13 +203,13 @@ export async function storeImage(ctx, file, thumbFile = null) {
   }
 
   try {
-    await ctx.env.IMAGES.put(mainKey, mainBytes, { httpMetadata: { contentType: meta.mime } });
+    await store.put(mainKey, mainBytes, meta.mime);
     if (thumbBytes && thumbKey) {
-      await ctx.env.IMAGES.put(thumbKey, thumbBytes, { httpMetadata: { contentType: FORMAT_MIME[inspectImage(thumbBytes)?.format] || meta.mime } });
+      await store.put(thumbKey, thumbBytes, FORMAT_MIME[inspectImage(thumbBytes)?.format] || meta.mime);
     }
   } catch (error) {
-    await Promise.allSettled([ctx.env.IMAGES.delete(mainKey), thumbKey ? ctx.env.IMAGES.delete(thumbKey) : null]);
-    console.error('[storage] R2 upload failed:', error?.message || error);
+    await Promise.allSettled([store.delete([mainKey]), thumbKey ? store.delete([thumbKey]) : null]);
+    console.error(`[storage] ${store.mode} upload failed:`, error?.message || error);
     throw ApiError.internal('Could not save the image right now. Please try again.');
   }
 
@@ -175,7 +222,7 @@ export async function storeImage(ctx, file, thumbFile = null) {
     height: meta.height,
     format: meta.format,
     bytes: mainBytes.length + (thumbBytes ? thumbBytes.length : 0),
-    provider: 'r2',
+    provider: store.mode,
   };
 }
 
@@ -208,14 +255,14 @@ async function purgeImageCache(ctx, paths = []) {
   }
 }
 
-/** Best-effort removal of an image (main + thumbnail) from R2. */
+/** Best-effort removal of an image (main + thumbnail) from R2/KV. */
 export async function deleteImage(ctx, image) {
   const publicId = image?.publicId;
-  if (!publicId || image?.provider !== 'r2' || !ctx.env.IMAGES) return;
+  const store = createStore(ctx.env);
+  if (!publicId || !store || (image?.provider !== 'r2' && image?.provider !== 'kv')) return;
   try {
-    const listed = await ctx.env.IMAGES.list({ prefix: String(publicId) });
-    const keys = (listed.objects || []).map((object) => object.key).filter(Boolean);
-    if (keys.length) await ctx.env.IMAGES.delete(keys);
+    const keys = await store.list(String(publicId));
+    if (keys.length) await store.delete(keys);
   } catch (error) {
     console.warn(`[storage] could not delete ${publicId}: ${error?.message || error}`);
   }
@@ -226,10 +273,11 @@ export async function deleteImages(ctx, images = []) {
   await Promise.allSettled(images.map((image) => deleteImage(ctx, image)));
 }
 
-/** Streams a stored image from R2 with long-lived immutable caching. */
+/** Streams a stored image from R2/KV with long-lived immutable caching. */
 export async function serveImage(ctx, filename) {
   if (!FILENAME_RE.test(String(filename || ''))) throw ApiError.notFound('Image not found.');
-  if (!ctx.env.IMAGES) throw ApiError.unavailable('Image storage is not configured for this host.');
+  const store = createStore(ctx.env);
+  if (!store) throw ApiError.unavailable('Image storage is not configured for this host.');
 
   const cacheKey = new Request(new URL(`${IMAGE_URL_PREFIX}${filename}`, ctx.url.origin).toString(), { method: 'GET' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
@@ -242,16 +290,16 @@ export async function serveImage(ctx, filename) {
     }
   }
 
-  const object = await ctx.env.IMAGES.get(filename);
+  const object = await store.get(filename);
   if (!object) throw ApiError.notFound('Image not found.');
 
   const response = new Response(object.body, {
     headers: {
-      'Content-Type': object.httpMetadata?.contentType || contentTypeFor(filename),
+      'Content-Type': object.contentType || contentTypeFor(filename),
       'Cache-Control': 'public, max-age=604800, immutable',
       'Cross-Origin-Resource-Policy': 'same-site',
       'X-Content-Type-Options': 'nosniff',
-      ETag: object.httpEtag || object.etag || undefined,
+      ETag: object.etag || undefined,
     },
   });
 

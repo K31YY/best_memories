@@ -16,17 +16,19 @@
     {
       "binding": "DB",
       "database_name": "best-memories-db",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_id": "bde9486e-97ed-40af-9027-8dd9c2421888"
     }
   ],
-  "r2_buckets": [
+  // Image storage uses Workers KV (free plan friendly); R2 binding "IMAGES" is
+  // supported automatically if you enable R2 and add an r2_buckets entry later.
+  "kv_namespaces": [
     {
-      "binding": "IMAGES",
-      "bucket_name": "best-memories-images"
+      "binding": "IMAGES_KV",
+      "id": "58e0e41212f94df0b4e26e87b43859d0"
     }
   ],
   "vars": {
-    "CLIENT_URL": "https://best-memories.khoeurtsokhy.workers.dev"
+    "CLIENT_URL": "https://best-memories.kheourtsokhy.workers.dev"
   },
   "observability": {
     "enabled": true

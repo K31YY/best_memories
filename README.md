@@ -224,7 +224,7 @@ Hosted limits worth knowing:
 ### Deploying to Cloudflare Workers (D1 + R2)
 
 The `worker/` folder is a dependency-free port of the Express API that runs on Cloudflare Workers,
-with **D1** (SQLite) for data and **R2** for images. The same Worker serves the built React SPA from
+with **D1** (SQLite) for data and **Workers KV** (or **R2** when enabled) for images. The same Worker serves the built React SPA from
 `client/dist` via Workers Static Assets, so everything lives on one origin and the
 cookie + CSRF contract is unchanged. `server/` and `api/` remain for local MongoDB / Vercel use.
 
@@ -232,18 +232,20 @@ cookie + CSRF contract is unchanged. `server/` and `api/` remain for local Mongo
 
 - `build.command` runs `npm run build` (Vite + `tsc`) during `wrangler dev` / `wrangler deploy`.
 - `assets.directory` is `./client/dist` with SPA fallback; `/api` and `/api/*` hit the Worker first.
-- Bindings: `DB` (D1, database `best-memories-db`) and `IMAGES` (R2 bucket `best-memories-images`).
+- Bindings: `DB` (D1, database `best-memories-db`) and `IMAGES_KV` (Workers KV namespace `best-memories-images`). If an R2 bucket is bound as `IMAGES`, it is used automatically instead.
 - Browser-side `prepareImage()` turns each photo into a ≤2000px WebP plus a 900px thumbnail before
   upload (the Worker has no native image codec); the extra files are sent as `thumbs` / `imageThumb`
   and served from `GET /api/photos/image/:filename` with immutable caching. Old images are deleted
-  from R2 (and the PoP cache) whenever they are replaced or removed.
+  from KV/R2 (and the PoP cache) whenever they are replaced or removed.
 
 One-time setup:
 
 ```bash
 npx wrangler login
 npx wrangler d1 create best-memories-db          # copy the database_id into wrangler.jsonc
-npx wrangler r2 bucket create best-memories-images
+npx wrangler kv namespace create best-memories-images   # copy the id into wrangler.jsonc
+# Optional, when R2 is enabled on the account:
+# npx wrangler r2 bucket create best-memories-images  (then add an r2_buckets "IMAGES" binding)
 ```
 
 Set the runtime secrets under **Workers & Pages → best-memories → Settings → Variables and Secrets**
@@ -254,7 +256,7 @@ Set the runtime secrets under **Workers & Pages → best-memories → Settings �
 | `JWT_SECRET` | Long random string used to sign session tokens. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First administrator, created automatically on first boot if no user exists. |
 | `ADMIN_NAME` / `PARTNER_NAME` / `ANNIVERSARY_DATE` | Optional couple defaults for the first run. |
-| `CLIENT_URL` | Public origin (`https://best-memories.khoeurtsokhy.workers.dev`), already in `vars`. |
+| `CLIENT_URL` | Public origin (`https://best-memories.kheourtsokhy.workers.dev`), already in `vars`. |
 | `PBKDF2_ITERATIONS` | Optional; defaults to `15000` to fit the Workers Free plan's CPU budget. |
 
 Local Worker dev + smoke test:

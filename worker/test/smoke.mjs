@@ -118,7 +118,7 @@ console.log(`Smoke testing ${BASE}`);
   const spaText = await spa.text();
   check(spa.status === 200 && spaText.includes('<div id="root">'), 'SPA fallback for /memories', `status=${spa.status}`);
   const health = await call('GET', '/api/health');
-  check(health.status === 200 && health.body?.data?.storage?.mode === 'r2', 'GET /api/health reports r2 storage', JSON.stringify(health.body));
+  check(health.status === 200 && ['r2', 'kv'].includes(health.body?.data?.storage?.mode), 'GET /api/health reports r2/kv storage', JSON.stringify(health.body));
   const missing = await call('GET', '/api/nope');
   check(missing.status === 404 && missing.body?.success === false, 'unknown API route returns JSON 404');
 }
@@ -161,7 +161,7 @@ let photoId;
   photoId = photo?._id;
   const image = photo?.images?.[0];
   check(Boolean(photoId && image?.url?.startsWith('/api/photos/image/')), 'photo has image URL');
-  check(image?.provider === 'r2' && image?.thumbUrl?.includes('-thumb.'), 'photo stored on r2 with thumbnail', JSON.stringify(image));
+  check(['r2', 'kv'].includes(image?.provider) && image?.thumbUrl?.includes('-thumb.'), 'photo stored on r2/kv with thumbnail', JSON.stringify(image));
 
   if (image?.url) {
     const served = await call('GET', image.url, { csrf: false });
@@ -206,7 +206,7 @@ let eventId;
   form.append('image', pngFile('chapter.png', [200, 50, 90]));
   form.append('imageThumb', pngFile('chapter-thumb.png', [200, 90, 50]));
   const created = await call('POST', '/api/timeline', { form });
-  check(created.status === 201 && created.body?.data?.image?.provider === 'r2', 'POST /api/timeline with image', JSON.stringify(created.body));
+  check(created.status === 201 && ['r2', 'kv'].includes(created.body?.data?.image?.provider), 'POST /api/timeline with image', JSON.stringify(created.body));
   eventId = created.body?.data?._id;
   const thumb = created.body?.data?.image?.thumbUrl;
   check(Boolean(thumb && thumb.includes('-thumb.')), 'timeline image has thumbnail', String(thumb));
@@ -260,7 +260,7 @@ let dateId;
   form.append('image', pngFile('hero.png', [240, 180, 200]));
   form.append('imageThumb', pngFile('hero-thumb.png', [200, 180, 240]));
   const updated = await call('PUT', '/api/settings', { form });
-  check(updated.status === 200 && updated.body?.data?.heroImage?.provider === 'r2', 'PUT /api/settings with hero photo', JSON.stringify(updated.body));
+  check(updated.status === 200 && ['r2', 'kv'].includes(updated.body?.data?.heroImage?.provider), 'PUT /api/settings with hero photo', JSON.stringify(updated.body));
   const heroUrl = updated.body?.data?.heroImage?.url;
 
   const restore = new FormData();
@@ -279,7 +279,7 @@ let dateId;
   const dashboard = await call('GET', '/api/dashboard');
   check(
     dashboard.status === 200 &&
-      dashboard.body?.data?.storage?.mode === 'r2' &&
+      ['r2', 'kv'].includes(dashboard.body?.data?.storage?.mode) &&
       dashboard.body?.data?.counts?.photos >= 1 &&
       dashboard.body?.data?.counts?.storageBytes > 0,
     'GET /api/dashboard',
