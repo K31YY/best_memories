@@ -256,7 +256,7 @@ Set the runtime secrets under **Workers & Pages → best-memories → Settings �
 | `JWT_SECRET` | Long random string used to sign session tokens. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First administrator, created automatically on first boot if no user exists. |
 | `ADMIN_NAME` / `PARTNER_NAME` / `ANNIVERSARY_DATE` | Optional couple defaults for the first run. |
-| `CLIENT_URL` | Public origin (`https://best-memories.kheourtsokhy.workers.dev`), already in `vars`. |
+| `CLIENT_URL` | Public origin (`https://best-memories.khoeurtsokhy.workers.dev`), already in `vars`. |
 | `PBKDF2_ITERATIONS` | Optional; defaults to `15000` to fit the Workers Free plan's CPU budget. |
 
 Local Worker dev + smoke test:
