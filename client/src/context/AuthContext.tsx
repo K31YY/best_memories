@@ -75,10 +75,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    await authService.login(email, password);
-    const { user: profile, settings: coupleProfile } = await authService.me();
-    setUser(profile);
-    setSettings(coupleProfile);
+    const result = await authService.login(email, password);
+    setUser(result.user);
+    if (result.settings) {
+      setSettings(result.settings);
+    } else {
+      const { settings: coupleProfile } = await authService.me();
+      setSettings(coupleProfile);
+    }
     setStatus('authenticated');
   }, []);
 

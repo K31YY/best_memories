@@ -93,22 +93,6 @@ export function getDB(env) {
   return env.DB;
 }
 
-let schemaPromise = null;
-
-/** Creates tables/indexes once per isolate (idempotent). */
-export function ensureSchema(env) {
-  if (!schemaPromise) {
-    const db = getDB(env);
-    schemaPromise = db
-      .batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)))
-      .catch((error) => {
-        schemaPromise = null;
-        throw error;
-      });
-  }
-  return schemaPromise;
-}
-
 function safeParse(json, fallback) {
   if (json === null || json === undefined || json === '') return fallback;
   if (typeof json === 'object') return json;
@@ -232,20 +216,38 @@ function anniversaryIso(value) {
 }
 
 /**
- * Seeds the first administrator from env vars when the database has no users
- * yet, and guarantees the settings singleton exists.
+ * One-time boot work per isolate in a single D1 round trip: idempotent schema
+ * creation, settings singleton creation, and first-run admin seeding. Running
+ * these as separate sequential queries used to add two extra round trips to
+ * every cold Worker start.
  */
-export async function ensureAdmin(env, config) {
+export async function ensureBoot(env, config) {
   const db = getDB(env);
-  const countRow = await db.prepare('SELECT COUNT(*) AS count FROM users').first();
-  const existingUsers = Number(countRow?.count || 0);
+  const now = nowIso();
+  const admin = config.admin || {};
+  const results = await db.batch([
+    ...SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO settings (key, your_name, partner_name, anniversary_date, tagline, hero_image, created_at, updated_at)
+         VALUES ('couple', ?, ?, ?, ?, NULL, ?, ?)`
+      )
+      .bind(
+        admin.name || 'Me',
+        admin.partnerName || 'You',
+        anniversaryIso(admin.anniversary),
+        DEFAULT_TAGLINE,
+        now,
+        now
+      ),
+    db.prepare('SELECT COUNT(*) AS count FROM users'),
+  ]);
 
-  if (existingUsers > 0) {
-    await getSettingsRow(env);
-    return;
-  }
+  const lastResult = results[results.length - 1];
+  const existingUsers = Number(lastResult?.results?.[0]?.count || 0);
+  if (existingUsers > 0) return;
 
-  const { email, password, name, partnerName, anniversary } = config.admin;
+  const { email, password, name, partnerName } = admin;
   if (!email || !password) {
     throw new Error('No administrator exists yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in the Worker variables/secrets.');
   }
@@ -254,20 +256,12 @@ export async function ensureAdmin(env, config) {
   }
 
   const passwordHash = await hashPassword(password, config.pbkdf2Iterations);
-  const now = nowIso();
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO users (id, name, email, password_hash, role, partner_name, last_login_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'admin', ?, NULL, ?, ?)`
-      )
-      .bind(newId(), name, email, passwordHash, partnerName, now, now),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO settings (key, your_name, partner_name, anniversary_date, tagline, hero_image, created_at, updated_at)
-         VALUES ('couple', ?, ?, ?, ?, NULL, ?, ?)`
-      )
-      .bind(name, partnerName, anniversaryIso(anniversary), DEFAULT_TAGLINE, now, now),
-  ]);
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO users (id, name, email, password_hash, role, partner_name, last_login_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'admin', ?, NULL, ?, ?)`
+    )
+    .bind(newId(), name, email, passwordHash, partnerName, now, now)
+    .run();
   console.log(`[auth] administrator created for ${email}`);
 }

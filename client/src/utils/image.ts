@@ -1,9 +1,9 @@
 const ACCEPTED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
-const MAX_DIMENSION = 2000;
-const QUALITY = 0.86;
-const THUMB_DIMENSION = 900;
-const THUMB_QUALITY = 0.76;
+const MAX_DIMENSION = 1800;
+const QUALITY = 0.82;
+const THUMB_DIMENSION = 800;
+const THUMB_QUALITY = 0.72;
 
 export interface PreparedImage {
   main: File;
@@ -40,7 +40,7 @@ async function encodeWebp(
 
 /**
  * Prepares a photo in the browser before upload: a WebP main image (capped at
- * 2000px) plus a smaller 900px thumbnail for grid views. The Worker has no
+ * 1800px) plus a smaller 800px thumbnail for grid views. The Worker has no
  * native image codec, so this is where compression and thumbnails happen.
  */
 export async function prepareImage(file: File): Promise<PreparedImage> {

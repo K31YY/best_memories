@@ -23,7 +23,7 @@ import { HeartLoader } from '../components/HeartLoader';
 import { useAuth } from '../context/AuthContext';
 import { useElapsed } from '../hooks/useTime';
 import { useToast } from '../context/ToastContext';
-import { dashboardService, letterService, photoService, specialDateService, timelineService } from '../services/contentService';
+import { dashboardService } from '../services/contentService';
 import type { LightboxItem } from '../components/ImageLightbox';
 import type { DashboardData, Letter, Photo, SpecialDate, TimelineEvent } from '../types';
 import { formatDate, formatShortDate } from '../utils/date';
@@ -54,26 +54,22 @@ export function Home() {
     let alive = true;
 
     const load = async () => {
-      const [photoResult, timelineResult, letterResult, dateResult, dashboardResult] = await Promise.allSettled([
-        photoService.list({ sort: 'newest', limit: 8 }),
-        timelineService.list('latest'),
-        letterService.list(),
-        specialDateService.list(),
-        dashboardService.get(),
-      ]);
-
-      if (!alive) return;
-
-      if (photoResult.status === 'fulfilled') setPhotos(photoResult.value.items);
-      if (timelineResult.status === 'fulfilled') setEvents(timelineResult.value.slice(0, 3));
-      if (letterResult.status === 'fulfilled') setLetters(letterResult.value.slice(0, 2));
-      if (dateResult.status === 'fulfilled') setDates(dateResult.value.slice(0, 3));
-      if (dashboardResult.status === 'fulfilled') setCounts(dashboardResult.value.counts);
-
-      if ([photoResult, timelineResult, letterResult, dateResult].some((result) => result.status === 'rejected')) {
+      // One aggregate call instead of five parallel requests keeps the home
+      // page fast even when each Worker invocation waits on D1.
+      try {
+        const dashboard = await dashboardService.get();
+        if (!alive) return;
+        setPhotos(dashboard.recentPhotos ?? []);
+        setEvents((dashboard.latestEvents ?? []).slice(0, 3));
+        setLetters((dashboard.recentLetters ?? []).slice(0, 2));
+        setDates((dashboard.upcomingDates ?? []).slice(0, 3));
+        setCounts(dashboard.counts);
+      } catch {
+        if (!alive) return;
         toast.error('Some memories did not load', 'Please refresh the page in a moment.');
+      } finally {
+        if (alive) setLoading(false);
       }
-      setLoading(false);
     };
 
     void load();
@@ -187,10 +183,12 @@ export function Home() {
               <div className="relative aspect-[4/5] overflow-hidden rounded-[2.6rem] border-[6px] border-white bg-gradient-to-br from-blush-200 via-cream-200 to-blush-300 shadow-lift">
                 {heroImage?.url ? (
                   <img
-                    src={heroImage.url}
+                    src={heroImage.thumbUrl || heroImage.url}
                     alt={`${you} and ${partner}`}
                     className="h-full w-full object-cover"
                     loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                   />
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-8 text-center">

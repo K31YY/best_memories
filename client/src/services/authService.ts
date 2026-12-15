@@ -13,9 +13,9 @@ export const authService = {
     return data.data;
   },
 
-  async login(email: string, password: string): Promise<User> {
-    const { data } = await api.post<Envelope<{ user: User }>>('/auth/login', { email, password });
-    return data.data.user;
+  async login(email: string, password: string): Promise<{ user: User; settings?: CoupleSettings }> {
+    const { data } = await api.post<Envelope<{ user: User; settings?: CoupleSettings }>>('/auth/login', { email, password });
+    return data.data;
   },
 
   async logout(): Promise<void> {

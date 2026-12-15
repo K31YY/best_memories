@@ -296,7 +296,7 @@ export async function serveImage(ctx, filename) {
   const response = new Response(object.body, {
     headers: {
       'Content-Type': object.contentType || contentTypeFor(filename),
-      'Cache-Control': 'public, max-age=604800, immutable',
+      'Cache-Control': 'public, max-age=31536000, immutable',
       'Cross-Origin-Resource-Policy': 'same-site',
       'X-Content-Type-Options': 'nosniff',
       ETag: object.etag || undefined,

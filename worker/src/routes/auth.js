@@ -9,8 +9,7 @@ import { validateChangePassword, validateLogin, validateUpdateAccount } from '..
 /** GET /api/auth/session — public bootstrap + CSRF cookie issuer. */
 export async function session(ctx) {
   ensureCsrfCookie(ctx);
-  const settingsRow = await getSettingsRow(ctx.env);
-  const userRow = await optionalUserRow(ctx);
+  const [settingsRow, userRow] = await Promise.all([getSettingsRow(ctx.env), optionalUserRow(ctx)]);
   const settings = mapSettings(settingsRow);
 
   if (!userRow) {
@@ -37,14 +36,20 @@ export async function login(ctx) {
   if (!matches) throw ApiError.unauthorized('Those credentials do not match our records.');
 
   const now = nowIso();
-  await db.prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?').bind(now, now, row.id).run();
   row.last_login_at = now;
   row.updated_at = now;
 
   const token = await signAccessToken(row, config);
   setAuthCookies(ctx, token);
 
-  return message(ctx, 'Welcome back, love birds.', { data: { user: mapUser(row) } });
+  const [settingsRow] = await Promise.all([
+    getSettingsRow(ctx.env),
+    db.prepare('UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?').bind(now, now, row.id).run(),
+  ]);
+
+  return message(ctx, 'Welcome back, love birds.', {
+    data: { user: mapUser(row), settings: mapSettings(settingsRow) },
+  });
 }
 
 /** POST /api/auth/logout */
@@ -55,8 +60,7 @@ export async function logout(ctx) {
 
 /** GET /api/auth/me */
 export async function me(ctx) {
-  const row = await requireAuth(ctx);
-  const settingsRow = await getSettingsRow(ctx.env);
+  const [row, settingsRow] = await Promise.all([requireAuth(ctx), getSettingsRow(ctx.env)]);
   return ok(ctx, { user: mapUser(row), settings: mapSettings(settingsRow) });
 }
 

@@ -11,7 +11,7 @@ import {
   rateLimit,
   respond,
 } from './http.js';
-import { ensureAdmin, ensureSchema } from './db.js';
+import { ensureBoot } from './db.js';
 import { storageInfo } from './storage.js';
 import * as auth from './routes/auth.js';
 import * as photos from './routes/photos.js';
@@ -31,8 +31,7 @@ export function ensureReady(env) {
       if (!config.jwtSecret) {
         throw new Error('JWT_SECRET is not configured. Add it as a Worker secret (or var).');
       }
-      await ensureSchema(env);
-      await ensureAdmin(env, config);
+      await ensureBoot(env, config);
     })().catch((error) => {
       readyPromise = null;
       throw error;

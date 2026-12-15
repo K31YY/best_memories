@@ -21,7 +21,7 @@ function nextOccurrence(dateValue, recurring) {
   return next;
 }
 
-function decorate(item) {
+export function decorate(item) {
   const next = nextOccurrence(item.date, item.recurring);
   const daysRemaining = Math.ceil((next.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   return { ...item, nextOccurrence: next.toISOString(), daysRemaining };
