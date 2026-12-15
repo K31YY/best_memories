@@ -47,7 +47,7 @@ export function Home() {
   const headline = settings?.tagline || 'Every Moment With You Is My Favorite Memory.';
 
   useEffect(() => {
-    document.title = 'sokhy & rasy · Home';
+    document.title = 'sokhy & rasy';
   }, []);
 
   useEffect(() => {
