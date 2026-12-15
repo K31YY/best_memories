@@ -42,12 +42,12 @@ export function Home() {
   const [loading, setLoading] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const you = settings?.yourName || user?.name || 'Me';
-  const partner = settings?.partnerName || 'My Love';
+  const you = settings?.yourName || user?.name || 'keiyy';
+  const partner = settings?.partnerName || 'raseiyy';
   const headline = settings?.tagline || 'Every Moment With You Is My Favorite Memory.';
 
   useEffect(() => {
-    document.title = 'Our Love Story · Home';
+    document.title = 'sokhy & rasy · Home';
   }, []);
 
   useEffect(() => {
